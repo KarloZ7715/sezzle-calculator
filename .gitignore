@@ -1,0 +1,25 @@
+# Local working spec (kept out of git until ready)
+SPEC.md
+
+# OS / Editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Go
+backend/bin/
+backend/coverage.out
+backend/coverage.html
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/.vite/
