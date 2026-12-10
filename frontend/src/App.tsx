@@ -1,7 +1,5 @@
+import { CalculatorUnit } from './calculator/components/CalculatorUnit';
+
 export function App() {
-  return (
-    <main>
-      <h1>Sezzle Calculator</h1>
-    </main>
-  );
+  return <CalculatorUnit />;
 }

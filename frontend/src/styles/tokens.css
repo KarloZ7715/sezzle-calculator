@@ -1,0 +1,221 @@
+:root {
+  color-scheme: dark light;
+
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-dot: 'Doto', var(--font-mono);
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Geometry math tokens */
+  --chassis-w: 392px;
+  --chassis-chamfer: 16px;
+  --tape-w: 252px;
+  --well-radius: 11px;
+  --well-pad: 3.5px;
+  --cap-radius: calc(var(--well-radius) - var(--well-pad));
+
+  /* Singular signal accent */
+  --accent: #e84b1f;
+  --accent-top: #f76336;
+  --accent-mid: #e6481c;
+  --accent-bot: #c1330d;
+  --accent-skirt: #781d06;
+  --error-signal: #ff453a;
+
+  --finish-dur: 300ms;
+  --finish-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Anodized Graphite (Default — Concept 02) */
+[data-finish='graphite'] {
+  color-scheme: dark;
+
+  --stage-glow: #222429;
+  --stage-mid: #16181c;
+  --stage-edge: #101114;
+
+  /* Directional 135deg anodized gunmetal faceplate */
+  --chassis-face: linear-gradient(138deg, #777a80 0%, #5b5e64 34%, #474a50 70%, #3a3d42 100%);
+  --grain-opacity: 0.05;
+
+  /* 8-facet 3D milled bevel lighting (135deg top-left light source) */
+  --facet-tl: #aeb1b8;
+  --facet-top: #8f939a;
+  --facet-left: #7c8087;
+  --facet-tr: #5a5d64;
+  --facet-bl: #50535a;
+  --facet-right: #2c2e33;
+  --facet-bottom: #212328;
+  --facet-br: #181a1e;
+
+  --groove-shadow: rgba(0, 0, 0, 0.85);
+  --groove-mid: rgba(20, 22, 26, 0.6);
+  --groove-highlight: rgba(230, 234, 242, 0.38);
+  --inner-step-rim: rgba(255, 255, 255, 0.14);
+
+  /* Per-corner lit Torx screw palette */
+  --screw-well: #1b1d21;
+  --screw-well-rim: rgba(255, 255, 255, 0.24);
+  --screw-torx: #14161a;
+  --screw-tl-head: #8a8e96;
+  --screw-tl-rim: rgba(255, 255, 255, 0.52);
+  --screw-tr-head: #63666d;
+  --screw-tr-rim: rgba(255, 255, 255, 0.28);
+  --screw-bl-head: #5c5f66;
+  --screw-bl-rim: rgba(255, 255, 255, 0.24);
+  --screw-br-head: #3e4046;
+  --screw-br-rim: rgba(255, 255, 255, 0.16);
+
+  /* Engraved TAPE label & 3D metal toggle */
+  --etched-label: #1b1d21;
+  --etched-label-shadow: 0 1px 0 rgba(255, 255, 255, 0.24);
+  --toggle-bezel: linear-gradient(145deg, #222429 0%, #666a72 100%);
+  --toggle-slot-bg: linear-gradient(180deg, #090a0c 0%, #17191d 100%);
+
+  /* Machined key wells */
+  --well-bg: #131518;
+  --well-shadow:
+    inset 1.5px 2.5px 5px rgba(0, 0, 0, 0.92),
+    inset 0 1px 1px rgba(0, 0, 0, 0.8),
+    1px 1px 0 rgba(255, 255, 255, 0.24);
+
+  /* Sculpted double-tiered dark gunmetal keycaps */
+  --cap-skirt-bg: linear-gradient(142deg, #52565e 0%, #27292e 54%, #15171b 100%);
+  --cap-dish-bg: radial-gradient(ellipse at 44% 38%, #41454d 0%, #2d2f36 64%, #23252b 100%);
+  --cap-text: #eef0f4;
+  --cap-homing: rgba(238, 240, 244, 0.48);
+  --cap-shadow:
+    0 3.5px 0 #0a0b0e,
+    2px 6px 10px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 1px 0 0 rgba(255, 255, 255, 0.14);
+  --cap-shadow-pressed:
+    0 1px 0 #0a0b0e,
+    0 1px 2px rgba(0, 0, 0, 0.65),
+    inset 0 2px 4px rgba(0, 0, 0, 0.7);
+
+  /* Function capsules */
+  --pill-well-bg: #15171b;
+  --pill-bg: linear-gradient(180deg, #474a52 0%, #2b2d33 58%, #1e2025 100%);
+  --pill-text: #e8eaee;
+  --pill-shadow:
+    0 2.5px 0 #0a0b0e,
+    1px 4px 7px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  --pill-shadow-pressed:
+    0 0.5px 0 #0a0b0e,
+    inset 0 2px 3px rgba(0, 0, 0, 0.68);
+
+  /* Top finish switch */
+  --switch-bg: rgba(255, 255, 255, 0.06);
+  --switch-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 6px 16px rgba(0, 0, 0, 0.42);
+  --switch-text: #9498a3;
+  --switch-thumb: #eceef2;
+  --switch-active-text: #141619;
+
+  /* Thermal tape paper */
+  --tape-bg: linear-gradient(90deg, #121418 0%, #191b20 9%, #1b1d23 100%);
+  --tape-edge: rgba(255, 255, 255, 0.1);
+  --tape-divider: #292c34;
+  --tape-text: #f0f2f6;
+  --tape-muted: #9398a6;
+  --tape-hover: #252832;
+  --tape-hole: #343844;
+  --tape-scroll-thumb: #6c717e;
+  --tape-scroll-track: #1b1d23;
+  --tape-shadow:
+    12px 22px 40px -10px rgba(0, 0, 0, 0.7),
+    inset 8px 0 14px -6px rgba(0, 0, 0, 0.68);
+}
+
+/* Bead-Blasted Titanium (Light Studio Sibling) */
+[data-finish='titanium'] {
+  color-scheme: light;
+
+  --stage-glow: #f2f1ec;
+  --stage-mid: #e6e4dd;
+  --stage-edge: #d8d5cc;
+
+  --chassis-face: linear-gradient(138deg, #efeee9 0%, #dfddd6 38%, #cfcdc5 76%, #c3c0b7 100%);
+  --grain-opacity: 0.036;
+
+  --facet-tl: #ffffff;
+  --facet-top: #f7f6f2;
+  --facet-left: #ebe9e2;
+  --facet-tr: #d4d1c8;
+  --facet-bl: #ccc9bf;
+  --facet-right: #aba89e;
+  --facet-bottom: #98958b;
+  --facet-br: #88857b;
+
+  --groove-shadow: rgba(66, 63, 56, 0.52);
+  --groove-mid: rgba(130, 127, 118, 0.35);
+  --groove-highlight: rgba(255, 255, 255, 0.88);
+  --inner-step-rim: rgba(255, 255, 255, 0.55);
+
+  --screw-well: #b5b2a8;
+  --screw-well-rim: rgba(255, 255, 255, 0.8);
+  --screw-torx: #57544d;
+  --screw-tl-head: #eceae3;
+  --screw-tl-rim: rgba(255, 255, 255, 0.92);
+  --screw-tr-head: #dad7cf;
+  --screw-tr-rim: rgba(255, 255, 255, 0.65);
+  --screw-bl-head: #d4d1c9;
+  --screw-bl-rim: rgba(255, 255, 255, 0.6);
+  --screw-br-head: #bebbb2;
+  --screw-br-rim: rgba(70, 68, 62, 0.35);
+
+  --etched-label: #4c4a43;
+  --etched-label-shadow: 0 1px 0 rgba(255, 255, 255, 0.68);
+  --toggle-bezel: linear-gradient(145deg, #a6a39a 0%, #f5f4ef 100%);
+  --toggle-slot-bg: linear-gradient(180deg, #3f3d38 0%, #636159 100%);
+
+  --well-bg: #b6b3a9;
+  --well-shadow:
+    inset 1.5px 2px 4px rgba(34, 32, 26, 0.38),
+    inset 0 1px 1px rgba(34, 32, 26, 0.24),
+    1px 1px 0 rgba(255, 255, 255, 0.82);
+
+  --cap-skirt-bg: linear-gradient(142deg, #ffffff 0%, #dcdad2 56%, #b6b3aa 100%);
+  --cap-dish-bg: radial-gradient(ellipse at 44% 38%, #faf9f6 0%, #eceae3 64%, #e2dfd7 100%);
+  --cap-text: #1c1b18;
+  --cap-homing: rgba(28, 27, 24, 0.38);
+  --cap-shadow:
+    0 3.5px 0 #9d9a90,
+    2px 5px 9px rgba(26, 24, 20, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 1px 0 0 rgba(255, 255, 255, 0.7);
+  --cap-shadow-pressed:
+    0 1px 0 #9d9a90,
+    0 1px 2px rgba(26, 24, 20, 0.2),
+    inset 0 2px 3px rgba(26, 24, 20, 0.14);
+
+  --pill-well-bg: #aba79d;
+  --pill-bg: linear-gradient(180deg, #4b4e55 0%, #32343a 58%, #25272c 100%);
+  --pill-text: #f2f2ee;
+  --pill-shadow:
+    0 2.5px 0 #16171b,
+    1px 4px 6px rgba(22, 20, 16, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  --pill-shadow-pressed:
+    0 0.5px 0 #16171b,
+    inset 0 2px 3px rgba(0, 0, 0, 0.45);
+
+  --switch-bg: rgba(255, 255, 255, 0.65);
+  --switch-shadow: 0 0 0 1px rgba(24, 22, 18, 0.08), 0 4px 12px rgba(24, 22, 18, 0.06);
+  --switch-text: #626058;
+  --switch-thumb: #1c1b18;
+  --switch-active-text: #f7f6f2;
+
+  --tape-bg: linear-gradient(90deg, #eceae2 0%, #faf9f4 9%, #faf9f4 100%);
+  --tape-edge: rgba(28, 27, 23, 0.12);
+  --tape-divider: #e0ddd3;
+  --tape-text: #1c1b18;
+  --tape-muted: #67655d;
+  --tape-hover: #eeeae0;
+  --tape-hole: #ccc8be;
+  --tape-scroll-thumb: #848176;
+  --tape-scroll-track: #faf9f4;
+  --tape-shadow:
+    12px 22px 38px -12px rgba(24, 22, 18, 0.2),
+    inset 7px 0 12px -6px rgba(24, 22, 18, 0.16);
+}

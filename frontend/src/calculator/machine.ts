@@ -40,6 +40,7 @@ export type CalculatorAction =
   | { type: 'BACKSPACE' }
   | { type: 'CLEAR' }
   | { type: 'SELECT_BINARY_OP'; operator: BinaryOperation }
+  | { type: 'RECALL_VALUE'; value: string; expression?: string }
   | { type: 'REQUEST_START'; requestId: number; expression: string }
   | { type: 'REQUEST_SUCCESS'; requestId: number; result: string; expression: string }
   | { type: 'REQUEST_ERROR'; requestId: number; code: string; message: string };
@@ -202,6 +203,25 @@ export function reduce(state: CalculatorState, action: CalculatorAction): Calcul
         awaitingSecondOperand: true,
         errorMessage: null,
         errorCode: null,
+      };
+    }
+
+    case 'RECALL_VALUE': {
+      if (state.operator && state.awaitingSecondOperand) {
+        return {
+          ...state,
+          status: 'editing',
+          display: action.value,
+          awaitingSecondOperand: false,
+          errorMessage: null,
+          errorCode: null,
+        };
+      }
+      return {
+        ...initialState,
+        status: 'result',
+        display: action.value,
+        lastExpression: action.expression ?? '',
       };
     }
 
