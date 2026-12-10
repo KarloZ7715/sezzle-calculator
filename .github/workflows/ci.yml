@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   changes:
+    name: Detect Changes
     runs-on: ubuntu-latest
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
@@ -37,6 +38,7 @@ jobs:
               - 'frontend/nginx.conf'
 
   backend:
+    name: Backend (Go)
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
@@ -51,12 +53,15 @@ jobs:
           cache-dependency-path: backend/go.sum
       - name: Vet
         run: go vet ./...
+      - name: Build server binary
+        run: go build ./cmd/server
       - name: Test with race detector and coverage
         run: |
           go test -race -coverprofile=coverage.out ./...
           go tool cover -func=coverage.out
 
   frontend:
+    name: Frontend (React)
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
@@ -85,6 +90,7 @@ jobs:
         run: pnpm build
 
   docker:
+    name: Docker Build
     needs: changes
     if: needs.changes.outputs.docker == 'true'
     runs-on: ubuntu-latest

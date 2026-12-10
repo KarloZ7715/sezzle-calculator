@@ -1,0 +1,297 @@
+openapi: 3.1.0
+info:
+  title: Sezzle Calculator API
+  version: 1.0.0
+  description: REST API for exact decimal arithmetic operations.
+
+servers:
+  - url: http://localhost:8080
+    description: Local Go server
+
+paths:
+  /healthz:
+    get:
+      summary: Liveness check
+      operationId: getHealthz
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    const: ok
+
+  /api/v1/operations/add:
+    post:
+      summary: Add two decimal numbers
+      operationId: add
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BinaryRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/OperationSuccess'
+        '400':
+          $ref: '#/components/responses/ProblemError'
+        '413':
+          $ref: '#/components/responses/ProblemError'
+        '415':
+          $ref: '#/components/responses/ProblemError'
+        '422':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/operations/subtract:
+    post:
+      summary: Subtract b from a
+      operationId: subtract
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BinaryRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/OperationSuccess'
+        '400':
+          $ref: '#/components/responses/ProblemError'
+        '413':
+          $ref: '#/components/responses/ProblemError'
+        '415':
+          $ref: '#/components/responses/ProblemError'
+        '422':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/operations/multiply:
+    post:
+      summary: Multiply two decimal numbers
+      operationId: multiply
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BinaryRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/OperationSuccess'
+        '400':
+          $ref: '#/components/responses/ProblemError'
+        '413':
+          $ref: '#/components/responses/ProblemError'
+        '415':
+          $ref: '#/components/responses/ProblemError'
+        '422':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/operations/divide:
+    post:
+      summary: Divide dividend by divisor
+      operationId: divide
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DivideRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/OperationSuccess'
+        '400':
+          $ref: '#/components/responses/ProblemError'
+        '413':
+          $ref: '#/components/responses/ProblemError'
+        '415':
+          $ref: '#/components/responses/ProblemError'
+        '422':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/operations/power:
+    post:
+      summary: Raise base to exponent
+      operationId: power
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PowerRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/OperationSuccess'
+        '400':
+          $ref: '#/components/responses/ProblemError'
+        '413':
+          $ref: '#/components/responses/ProblemError'
+        '415':
+          $ref: '#/components/responses/ProblemError'
+        '422':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/operations/sqrt:
+    post:
+      summary: Compute principal square root of value
+      operationId: sqrt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SqrtRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/OperationSuccess'
+        '400':
+          $ref: '#/components/responses/ProblemError'
+        '413':
+          $ref: '#/components/responses/ProblemError'
+        '415':
+          $ref: '#/components/responses/ProblemError'
+        '422':
+          $ref: '#/components/responses/ProblemError'
+
+  /api/v1/operations/percentage:
+    post:
+      summary: Compute percent% of value
+      operationId: percentage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PercentageRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/OperationSuccess'
+        '400':
+          $ref: '#/components/responses/ProblemError'
+        '413':
+          $ref: '#/components/responses/ProblemError'
+        '415':
+          $ref: '#/components/responses/ProblemError'
+        '422':
+          $ref: '#/components/responses/ProblemError'
+
+components:
+  schemas:
+    DecimalInput:
+      description: Decimal value as a JSON string (recommended) or JSON number, max 32 chars.
+      oneOf:
+        - type: string
+          maxLength: 32
+          example: "0.1"
+        - type: number
+          example: 0.1
+
+    BinaryRequest:
+      type: object
+      additionalProperties: false
+      required: [a, b]
+      properties:
+        a:
+          $ref: '#/components/schemas/DecimalInput'
+        b:
+          $ref: '#/components/schemas/DecimalInput'
+
+    DivideRequest:
+      type: object
+      additionalProperties: false
+      required: [dividend, divisor]
+      properties:
+        dividend:
+          $ref: '#/components/schemas/DecimalInput'
+        divisor:
+          $ref: '#/components/schemas/DecimalInput'
+
+    PowerRequest:
+      type: object
+      additionalProperties: false
+      required: [base, exponent]
+      properties:
+        base:
+          $ref: '#/components/schemas/DecimalInput'
+        exponent:
+          $ref: '#/components/schemas/DecimalInput'
+
+    SqrtRequest:
+      type: object
+      additionalProperties: false
+      required: [value]
+      properties:
+        value:
+          $ref: '#/components/schemas/DecimalInput'
+
+    PercentageRequest:
+      type: object
+      additionalProperties: false
+      required: [value, percent]
+      properties:
+        value:
+          $ref: '#/components/schemas/DecimalInput'
+        percent:
+          $ref: '#/components/schemas/DecimalInput'
+
+    OperationResponse:
+      type: object
+      required: [operation, result]
+      properties:
+        operation:
+          type: string
+          enum: [add, subtract, multiply, divide, power, sqrt, percentage]
+        result:
+          type: string
+          example: "0.3"
+
+    ProblemDetails:
+      type: object
+      required: [type, title, status, detail, code]
+      properties:
+        type:
+          type: string
+          example: urn:sezzle-calc:error:division-by-zero
+        title:
+          type: string
+          example: Division by zero
+        status:
+          type: integer
+          example: 422
+        detail:
+          type: string
+          example: cannot divide by zero
+        code:
+          type: string
+          enum:
+            - UNSUPPORTED_MEDIA_TYPE
+            - PAYLOAD_TOO_LARGE
+            - INVALID_JSON
+            - INVALID_INPUT
+            - DIVISION_BY_ZERO
+            - NEGATIVE_SQRT
+            - INVALID_OPERATION
+            - OVERFLOW
+            - INTERNAL_ERROR
+        request_id:
+          type: string
+          example: req_01ab23cd45ef6789
+
+  responses:
+    OperationSuccess:
+      description: Calculation succeeded
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/OperationResponse'
+    ProblemError:
+      description: RFC 9457 Problem Details error response
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
