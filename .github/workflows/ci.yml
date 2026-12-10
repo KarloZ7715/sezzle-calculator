@@ -98,3 +98,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build Compose images
         run: docker compose build
+      - name: Smoke test Compose stack
+        run: |
+          docker compose up -d --wait
+          curl -sf http://localhost:3000/healthz | grep '"ok"'
+          curl -sf -X POST -H "Content-Type: application/json" \
+            -d '{"a":"0.1","b":"0.2"}' \
+            http://localhost:3000/api/v1/operations/add | grep '"0.3"'
+      - name: Tear down stack
+        if: always()
+        run: docker compose down -v
