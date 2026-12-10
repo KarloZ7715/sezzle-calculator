@@ -159,35 +159,35 @@ body,
 .torx-screw {
   position: absolute;
   z-index: 5;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   pointer-events: none;
 }
 
 .torx-screw--tl {
-  top: 15px;
-  left: 15px;
+  top: 18px;
+  left: 18px;
   --screw-head: var(--screw-tl-head);
   --screw-rim: var(--screw-tl-rim);
 }
 
 .torx-screw--tr {
-  top: 15px;
-  right: 15px;
+  top: 18px;
+  right: 18px;
   --screw-head: var(--screw-tr-head);
   --screw-rim: var(--screw-tr-rim);
 }
 
 .torx-screw--bl {
-  bottom: 15px;
-  left: 15px;
+  bottom: 18px;
+  left: 18px;
   --screw-head: var(--screw-bl-head);
   --screw-rim: var(--screw-bl-rim);
 }
 
 .torx-screw--br {
-  bottom: 15px;
-  right: 15px;
+  bottom: 18px;
+  right: 18px;
   --screw-head: var(--screw-br-head);
   --screw-rim: var(--screw-br-rim);
 }
