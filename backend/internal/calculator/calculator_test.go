@@ -63,9 +63,13 @@ func TestBinaryOperations(t *testing.T) {
 		{name: "power zero to negative is div by zero", fn: Power, a: "0", b: "-1", wantErr: ErrDivisionByZero},
 		{name: "power negative base fractional exp", fn: Power, a: "-2", b: "0.5", wantErr: ErrInvalidOperation},
 		{name: "power fractional positive base", fn: Power, a: "9", b: "0.5", want: "3"},
+		{name: "power half matches sqrt precision", fn: Power, a: "2", b: "0.5", want: "1.414213562373095"},
 		{name: "power fractional overflow", fn: Power, a: "100000000000000000000", b: "10.5", wantErr: ErrOverflow},
 		{name: "power exponent exceeds cap", fn: Power, a: "2", b: "1001", wantErr: ErrOverflow},
 		{name: "power huge magnitude overflow", fn: Power, a: "10000000000", b: "50", wantErr: ErrOverflow},
+		{name: "power tiny base negative exp amplifier blocked", fn: Power, a: "1e-10000", b: "-1000", wantErr: ErrOverflow},
+		{name: "power tiny base positive exp amplifier blocked", fn: Power, a: "1e-10000", b: "1000", wantErr: ErrOverflow},
+		{name: "power one to max exponent allowed", fn: Power, a: "1", b: "1000", want: "1"},
 	}
 
 	for _, tc := range tests {
@@ -101,6 +105,8 @@ func TestSqrt(t *testing.T) {
 		{name: "zero", val: "0", want: "0"},
 		{name: "decimal square", val: "0.25", want: "0.5"},
 		{name: "irrational rounded to 16 places", val: "2", want: "1.414213562373095"},
+		{name: "very small positive decimal does not panic", val: "1e-100", want: "0"},
+		{name: "subnormal small positive decimal does not panic", val: "1e-320", want: "0"},
 		{name: "negative number", val: "-1", wantErr: ErrNegativeSqrt},
 	}
 

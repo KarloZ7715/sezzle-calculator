@@ -28,6 +28,7 @@ var (
 	hundred = decimal.NewFromInt(100)
 	two     = decimal.NewFromInt(2)
 	one     = decimal.NewFromInt(1)
+	half    = decimal.RequireFromString("0.5")
 	maxExp  = decimal.NewFromInt(MaxExponentAbs)
 )
 
@@ -69,11 +70,19 @@ func Sqrt(value decimal.Decimal) (decimal.Decimal, error) {
 		return decimal.Zero, ErrOverflow
 	}
 
+	seedF := math.Sqrt(f)
+	if seedF < 1e-17 {
+		return decimal.Zero, nil
+	}
+
 	// Seed with float64 sqrt, then refine via Newton-Raphson in exact decimal
 	// arithmetic so results like sqrt(4)=2 and sqrt(0.25)=0.5 are exact.
-	x := decimal.NewFromFloat(math.Sqrt(f))
+	x := decimal.NewFromFloat(seedF)
 	workPrec := DefaultPrecision + 4
 	for range 6 {
+		if x.IsZero() {
+			return decimal.Zero, nil
+		}
 		next := x.Add(value.DivRound(x, workPrec)).DivRound(two, workPrec)
 		if next.Equal(x) {
 			break
@@ -107,6 +116,10 @@ func Power(base, exponent decimal.Decimal) (decimal.Decimal, error) {
 		return decimal.Zero, ErrInvalidOperation
 	}
 
+	if exponent.Equal(half) {
+		return Sqrt(base)
+	}
+
 	baseF, _ := base.Float64()
 	expF, _ := exponent.Float64()
 	resF := math.Pow(baseF, expF)
@@ -122,13 +135,24 @@ func Power(base, exponent decimal.Decimal) (decimal.Decimal, error) {
 }
 
 func intPower(base, exponent decimal.Decimal) (decimal.Decimal, error) {
-	baseAbsF, _ := base.Abs().Float64()
-	expAbsF, _ := exponent.Abs().Float64()
-	if math.IsInf(baseAbsF, 0) || math.IsNaN(baseAbsF) {
-		return decimal.Zero, ErrOverflow
-	}
-	if baseAbsF > 1 && math.Log10(baseAbsF)*expAbsF > MaxResultDigits {
-		return decimal.Zero, ErrOverflow
+	// Guard magnitude using exact base-10 order (not float64) so extreme
+	// fractional bases like 1e-10000 ^ -1000 cannot amplify CPU/memory.
+	expAbs := exponent.Abs().IntPart()
+	if !base.Abs().Equal(one) {
+		mag := int64(len(base.Coefficient().String())-1) + int64(base.Exponent())
+		if mag < 0 {
+			mag = -mag
+		}
+		if (mag+1)*expAbs > MaxResultDigits {
+			return decimal.Zero, ErrOverflow
+		}
+		baseAbsF, _ := base.Abs().Float64()
+		if math.IsInf(baseAbsF, 0) || math.IsNaN(baseAbsF) {
+			return decimal.Zero, ErrOverflow
+		}
+		if baseAbsF > 0 && math.Abs(math.Log10(baseAbsF))*float64(expAbs) > MaxResultDigits {
+			return decimal.Zero, ErrOverflow
+		}
 	}
 
 	if exponent.IsNegative() {

@@ -112,6 +112,14 @@ func TestOperationErrorResponses(t *testing.T) {
 			wantCode:    "PAYLOAD_TOO_LARGE",
 		},
 		{
+			name:        "payload too large trailing whitespace",
+			path:        "/api/v1/operations/add",
+			contentType: "application/json",
+			payload:     `{"a":"1","b":"2"}` + strings.Repeat(" ", 17000),
+			wantStatus:  http.StatusRequestEntityTooLarge,
+			wantCode:    "PAYLOAD_TOO_LARGE",
+		},
+		{
 			name:        "unknown field rejected",
 			path:        "/api/v1/operations/add",
 			contentType: "application/json",
@@ -294,5 +302,20 @@ func TestRecoverMiddleware(t *testing.T) {
 	}
 	if prob.Code != "INTERNAL_ERROR" {
 		t.Errorf("code = %q, want INTERNAL_ERROR", prob.Code)
+	}
+}
+
+func TestRequestIDSanitization(t *testing.T) {
+	t.Parallel()
+	h := newTestRouter()
+
+	req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
+	req.Header.Set("X-Request-Id", `"><script>alert(1)</script>`)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+
+	got := rec.Header().Get("X-Request-Id")
+	if strings.ContainsAny(got, `<>'"`) || !strings.HasPrefix(got, "req_") {
+		t.Errorf("expected unsafe X-Request-Id to be replaced, got %q", got)
 	}
 }

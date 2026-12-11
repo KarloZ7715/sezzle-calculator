@@ -30,7 +30,7 @@ export function OledDisplay({ state }: OledDisplayProps) {
       <div className="oled-sheen" aria-hidden="true" />
 
       <div className="oled-row-top">
-        <div className="oled-slots" aria-label="Active operation context">
+        <div className="oled-slots" role="group" aria-label="Active operation context">
           <AnimatePresence mode="popLayout" initial={false}>
             {opMeta && (
               <motion.div

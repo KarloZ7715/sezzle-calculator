@@ -161,6 +161,11 @@ func handleOp[Req validatable](opName string, fn func(Req) (decimal.Decimal, err
 
 		var extra any
 		if err := dec.Decode(&extra); !errors.Is(err, io.EOF) {
+			var maxBytesErr *http.MaxBytesError
+			if errors.As(err, &maxBytesErr) {
+				writeDecodeError(w, r, err)
+				return
+			}
 			writeProblem(w, r, http.StatusBadRequest,
 				"INVALID_JSON", "invalid-json",
 				"Invalid JSON", "request body must contain a single JSON object",
