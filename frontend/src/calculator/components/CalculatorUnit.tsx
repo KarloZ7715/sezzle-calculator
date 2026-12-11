@@ -152,7 +152,7 @@ export function CalculatorUnit({ client }: CalculatorUnitProps) {
                 <ChassisBezel />
 
                 <header className="top-bay">
-                  <FlexBay />
+                  <FlexBay status={calc.state.status} resultId={calc.history[0]?.id ?? 0} />
 
                   <div className="tape-switch-wrap">
                     <span className="tape-switch-label" aria-hidden="true">

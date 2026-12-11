@@ -1,4 +1,4 @@
-import NumberFlow from '@number-flow/react';
+import type { CSSProperties } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { OPERATIONS, type CalculatorState } from '../machine';
 
@@ -6,19 +6,21 @@ interface OledDisplayProps {
   state: CalculatorState;
 }
 
-const MAX_SAFE_ANIMATED_DIGITS = 15;
 const PILL_SPRING = { type: 'spring' as const, duration: 0.24, bounce: 0 };
+const SLOT_EASE = [0.22, 1, 0.36, 1] as const;
 
 export function OledDisplay({ state }: OledDisplayProps) {
   const opMeta = state.operator ? OPERATIONS[state.operator] : null;
-  const numericValue = toAnimatableNumber(state.display);
+  const len = state.display.length;
 
   const readoutSizeClass =
-    state.display.length > 15
-      ? 'oled-readout--compact'
-      : state.display.length > 10
-        ? 'oled-readout--medium'
-        : '';
+    len > 22
+      ? 'oled-readout--micro'
+      : len > 15
+        ? 'oled-readout--compact'
+        : len > 10
+          ? 'oled-readout--medium'
+          : '';
 
   return (
     <motion.section
@@ -102,18 +104,7 @@ export function OledDisplay({ state }: OledDisplayProps) {
               aria-atomic="true"
               data-testid="calculator-display"
             >
-              {numericValue !== null ? (
-                <NumberFlow
-                  value={numericValue}
-                  locales="en-US"
-                  format={{ useGrouping: false, maximumFractionDigits: 15 }}
-                  transformTiming={{ duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }}
-                  spinTiming={{ duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }}
-                  opacityTiming={{ duration: 140, easing: 'ease-out' }}
-                />
-              ) : (
-                state.display
-              )}
+              <OledDigits value={state.display} stagger={state.status === 'result'} />
             </div>
           )}
         </AnimatePresence>
@@ -139,25 +130,68 @@ export function OledDisplay({ state }: OledDisplayProps) {
 }
 
 /**
- * Keep NumberFlow mounted across idle, editing, and result states so AC,
- * +/-, digit entry, and evaluations all animate smoothly. Fall back to exact
- * string rendering only when literal characters cannot survive JS number
- * round-tripping (trailing decimal, trailing fractional zero, -0, or >15 digits).
+ * Unified exact-string odometer display. Keeps one consistent baseline and height
+ * across idle, editing, result, and tape recall for arbitrary-length decimals
+ * without float64 conversion. Left-to-right slot keying keeps the typed prefix
+ * still while incoming/deleted characters enter or exit smoothly and changed
+ * slots roll along a 0-9 vertical wheel.
  */
-function toAnimatableNumber(display: string): number | null {
-  if (display === '-0' || display.endsWith('.')) return null;
-  if (display.includes('.') && display.endsWith('0')) return null;
+function OledDigits({ value, stagger }: { value: string; stagger: boolean }) {
+  const negative = value.startsWith('-');
+  const body = negative ? value.slice(1) : value;
 
-  const digitsOnly = display.replace(/[^0-9]/g, '');
-  if (digitsOnly.length === 0 || digitsOnly.length > MAX_SAFE_ANIMATED_DIGITS) {
-    return null;
-  }
+  return (
+    <span className="oled-digits">
+      <AnimatePresence mode="popLayout" initial={false}>
+        {negative && (
+          <motion.span
+            key="sign"
+            className="oled-punct-slot"
+            initial={{ opacity: 0, y: '0.5em' }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: '-0.5em' }}
+            transition={{ duration: 0.22, ease: SLOT_EASE }}
+          >
+            -
+          </motion.span>
+        )}
+        {Array.from(body).map((ch, idx) => {
+          const isDigit = ch >= '0' && ch <= '9';
+          const delay = stagger ? Math.min(idx * 0.012, 0.16) : 0;
 
-  const num = Number(display);
-  if (!Number.isFinite(num) || String(num) !== display) {
-    return null;
-  }
-  return num;
+          if (isDigit) {
+            return (
+              <motion.span
+                key={`d-${idx}`}
+                className="oled-digit-slot"
+                style={{ '--digit': Number(ch) } as CSSProperties}
+                initial={{ opacity: 0, y: '0.6em' }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: '0.6em' }}
+                transition={{ duration: 0.24, delay, ease: SLOT_EASE }}
+              >
+                <span className="sr-only">{ch}</span>
+                <span className="oled-digit-wheel" aria-hidden="true" />
+              </motion.span>
+            );
+          }
+
+          return (
+            <motion.span
+              key={`p-${idx}-${ch}`}
+              className="oled-punct-slot"
+              initial={{ opacity: 0, y: '0.5em' }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: '0.5em' }}
+              transition={{ duration: 0.22, delay, ease: SLOT_EASE }}
+            >
+              {ch}
+            </motion.span>
+          );
+        })}
+      </AnimatePresence>
+    </span>
+  );
 }
 
 function formatErrorCode(code: string | null): string {

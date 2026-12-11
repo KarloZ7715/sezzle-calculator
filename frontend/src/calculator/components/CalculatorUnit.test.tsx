@@ -3,10 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError, type CalculatorClient, type OperationResponse } from '../../api/calculator';
 import { CalculatorUnit } from './CalculatorUnit';
-
-vi.mock('@number-flow/react', () => ({
-  default: ({ value }: { value: number }) => <span>{String(value)}</span>,
-}));
+import { pickResultPattern } from './FlexBay';
 
 function mockClient(
   impl: (
@@ -169,5 +166,30 @@ describe('CalculatorUnit', () => {
       'cannot compute square root of a negative number',
     );
     expect(spy).toHaveBeenCalledWith('sqrt', { value: '-9' }, expect.any(AbortSignal));
+  });
+
+  it('triggers reactive Glyph LED modes on result/error without consecutive pattern repeats', async () => {
+    const user = userEvent.setup();
+    const { client } = mockClient(async (op) => ({
+      operation: op,
+      result: '3',
+    }));
+
+    const { container } = render(<CalculatorUnit client={client} />);
+    expect(container.querySelector('[data-glyph-mode]')).toBeNull();
+
+    await user.keyboard('1+2{Enter}');
+    await waitFor(() => {
+      expect(container.querySelector('[data-glyph-mode="result"]')).not.toBeNull();
+    });
+
+    for (let seed = 0; seed < 16; seed += 1) {
+      let prev = -1;
+      for (let id = 1; id <= 20; id += 1) {
+        const next = pickResultPattern(id, seed);
+        expect(next).not.toBe(prev);
+        prev = next;
+      }
+    }
   });
 });

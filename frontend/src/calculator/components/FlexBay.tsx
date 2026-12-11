@@ -1,9 +1,190 @@
+import { useEffect, useState } from 'react';
+import type { CalculatorStatus } from '../machine';
+
+interface FlexBayProps {
+  status?: CalculatorStatus;
+  resultId?: number;
+}
+
+interface Via {
+  row: number;
+  col: number;
+  cx: number;
+  cy: number;
+}
+
+const RESULT_PATTERN_COUNT = 4;
+const IDLE_PATTERN_COUNT = 5;
+const IDLE_MIN_MS = 6000;
+const IDLE_MAX_MS = 10000;
+
+interface GlyphDotSpec {
+  via: Via;
+  delayMs: number;
+  core: string;
+  halo: string;
+}
+
+// Deterministic shuffle bag per epoch with boundary guard (swapping slot 0 with
+// slot 1 leaves the last slot invariant for the next epoch boundary).
+function bagForEpoch(seed: number, epoch: number, count: number): number[] {
+  const bag = Array.from({ length: count }, (_, i) => i);
+  let state = (seed * 31 + epoch * 17 + count * 13 + 7) >>> 0;
+  for (let i = bag.length - 1; i > 0; i -= 1) {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    const j = state % (i + 1);
+    const tmp = bag[i] ?? 0;
+    bag[i] = bag[j] ?? 0;
+    bag[j] = tmp;
+  }
+  return bag;
+}
+
+function pickFromBag(step: number, seed: number, count: number): number {
+  const idx = Math.max(0, step - 1);
+  const epoch = Math.floor(idx / count);
+  const slot = idx % count;
+  const bag = bagForEpoch(seed, epoch, count);
+  if (epoch > 0) {
+    const prevLast = bagForEpoch(seed, epoch - 1, count)[count - 1];
+    if (bag[0] === prevLast) {
+      const first = bag[0] ?? 0;
+      bag[0] = bag[1] ?? 0;
+      bag[1] = first;
+    }
+  }
+  return bag[slot] ?? 0;
+}
+
+export function pickResultPattern(resultId: number, seed: number): number {
+  return pickFromBag(resultId, seed, RESULT_PATTERN_COUNT);
+}
+
+// 5x7 dot-matrix coordinates for the interlocking Sezzle leaf-S mark with subtle brand tints.
+const SEZZLE_MARK: { row: number; col: number; core: string; halo: string }[] = [
+  { row: 0, col: 2, core: '#4de0b0', halo: '#1ec990' },
+  { row: 1, col: 1, core: '#4de0b0', halo: '#1ec990' },
+  { row: 1, col: 2, core: '#5ee8bc', halo: '#1ec990' },
+  { row: 2, col: 0, core: '#4de0b0', halo: '#1ec990' },
+  { row: 2, col: 1, core: '#7adcb8', halo: '#26b889' },
+  { row: 2, col: 2, core: '#a86ef0', halo: '#8338ec' },
+  { row: 2, col: 3, core: '#ff8a80', halo: '#f25c54' },
+  { row: 3, col: 1, core: '#a86ef0', halo: '#8338ec' },
+  { row: 3, col: 2, core: '#b67ef5', halo: '#8338ec' },
+  { row: 3, col: 3, core: '#ff8577', halo: '#f25c54' },
+  { row: 3, col: 4, core: '#ffad42', halo: '#ff8800' },
+  { row: 4, col: 1, core: '#a86ef0', halo: '#8338ec' },
+  { row: 4, col: 2, core: '#ff8577', halo: '#f25c54' },
+  { row: 4, col: 3, core: '#ffad42', halo: '#ff8800' },
+  { row: 4, col: 4, core: '#ffb84d', halo: '#ff8800' },
+  { row: 5, col: 2, core: '#ffb84d', halo: '#ff8800' },
+  { row: 5, col: 3, core: '#ffc466', halo: '#ff9500' },
+  { row: 6, col: 2, core: '#ffc466', halo: '#ff9500' },
+];
+
+const PERIMETER_PATH: [number, number][] = [
+  [0, 0], [0, 1], [0, 2], [0, 3], [0, 4],
+  [1, 4], [2, 4], [3, 4], [4, 4],
+  [5, 5], [5, 6], [6, 5], [6, 4], [6, 3], [6, 2], [6, 1], [6, 0],
+  [5, 0], [4, 0], [3, 0], [2, 0], [1, 0],
+];
+
+const TELEMETRY_PINS: [number, number][] = [
+  [0, 1], [1, 3], [2, 0], [3, 4], [4, 2], [5, 5], [6, 1], [5, 3],
+];
+
+function buildIdleDots(vias: Via[], pattern: number): GlyphDotSpec[] {
+  const byCoord = new Map(vias.map((v) => [`${v.row},${v.col}`, v]));
+  const warmCore = '#f7f1e8';
+  const warmHalo = '#ffd7a3';
+
+  switch (pattern) {
+    case 0: // Clock rain down alternating columns
+      return vias
+        .filter((v) => v.col === 0 || v.col === 2 || v.col === 4)
+        .map((via) => ({
+          via,
+          delayMs: via.row * 85 + (via.col === 2 ? 140 : via.col === 4 ? 260 : 0),
+          core: warmCore,
+          halo: warmHalo,
+        }));
+    case 1: // Perimeter trace around the L-shaped via matrix
+      return PERIMETER_PATH.flatMap(([r, c], idx) => {
+        const via = byCoord.get(`${r},${c}`);
+        return via ? [{ via, delayMs: idx * 55, core: warmCore, halo: warmHalo }] : [];
+      });
+    case 2: // Soft central diamond breath
+      return vias
+        .filter((v) => Math.abs(v.row - 3) + Math.abs(v.col - 2) <= 2)
+        .map((via) => ({
+          via,
+          delayMs: (Math.abs(via.row - 3) + Math.abs(via.col - 2)) * 120,
+          core: warmCore,
+          halo: warmHalo,
+        }));
+    case 3: // Scattered standby telemetry pins
+      return TELEMETRY_PINS.flatMap(([r, c], idx) => {
+        const via = byCoord.get(`${r},${c}`);
+        return via ? [{ via, delayMs: idx * 115, core: warmCore, halo: warmHalo }] : [];
+      });
+    default: // Sezzle interlocking leaf-S Easter egg
+      return SEZZLE_MARK.flatMap(({ row, col, core, halo }) => {
+        const via = byCoord.get(`${row},${col}`);
+        return via ? [{ via, delayMs: row * 95 + col * 24, core, halo }] : [];
+      });
+  }
+}
+
+function delayForVia(via: Via, mode: 'evaluating' | 'result' | 'error', pattern: number): number {
+  if (mode === 'evaluating') return via.col * 46;
+  if (mode === 'error') return via.row * 14;
+  switch (pattern) {
+    case 0:
+      return (via.row + via.col) * 28;
+    case 1:
+      return Math.round(Math.hypot(via.row - 3.5, via.col - 2) * 48);
+    case 2:
+      return via.row * 42 + (via.col % 3) * 26;
+    default:
+      return Math.round((Math.abs(via.row - 3) + Math.abs(via.col - 2.5)) * 34);
+  }
+}
+
 /**
  * Precision electronic PCB inspection bay with mathematically concentric 90deg
  * circular-arc flex ribbon traces (shared pivot), realistic FR4 soldermask
- * board detailing, ZIF clamp connector, and non-overlapping SMD keep-out zones.
+ * board detailing, ZIF clamp connector, non-overlapping SMD keep-out zones,
+ * and reactive micro-LED Glyph feedback over the via matrix.
  */
-export function FlexBay() {
+export function FlexBay({ status = 'idle', resultId = 0 }: FlexBayProps) {
+  const [sessionSeed] = useState(() => Math.floor(Math.random() * 1024));
+  const [idleTick, setIdleTick] = useState(0);
+
+  useEffect(() => {
+    if (status !== 'idle') return;
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+
+    let timer = 0;
+    const scheduleNext = () => {
+      const delay = IDLE_MIN_MS + Math.floor(Math.random() * (IDLE_MAX_MS - IDLE_MIN_MS));
+      timer = window.setTimeout(() => {
+        if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
+          setIdleTick((n) => n + 1);
+        }
+        scheduleNext();
+      }, delay);
+    };
+
+    scheduleNext();
+    return () => window.clearTimeout(timer);
+  }, [status]);
+
   // Concentric 90deg bend around shared pivot (66, 54) so all 9 traces stay
   // strictly parallel and tangent-continuous (C1) with zero kinks.
   const pivotX = 66;
@@ -29,7 +210,7 @@ export function FlexBay() {
   });
 
   // Micro-via grid with explicit keep-out zone for SMD pads and chamfer corner.
-  const vias: { cx: number; cy: number }[] = [];
+  const vias: Via[] = [];
   for (let row = 0; row < 7; row += 1) {
     for (let col = 0; col < 8; col += 1) {
       const cx = 112 + col * 6.5;
@@ -38,9 +219,42 @@ export function FlexBay() {
       if (cx >= 139 && cy <= 46) continue;
       // Keep-out: bottom-right 45deg chamfer
       if (cx + cy > 204) continue;
-      vias.push({ cx, cy });
+      vias.push({ row, col, cx, cy });
     }
   }
+
+  const glyphMode: 'evaluating' | 'result' | 'error' | 'idle-glint' | null =
+    status === 'evaluating'
+      ? 'evaluating'
+      : status === 'error'
+        ? 'error'
+        : status === 'result' && resultId > 0
+          ? 'result'
+          : status === 'idle' && idleTick > 0
+            ? 'idle-glint'
+            : null;
+
+  const resultPattern = glyphMode === 'result' ? pickResultPattern(resultId, sessionSeed) : 0;
+  const idlePattern =
+    glyphMode === 'idle-glint' ? pickFromBag(idleTick, sessionSeed + 97, IDLE_PATTERN_COUNT) : 0;
+  const glyphKey =
+    glyphMode === 'result'
+      ? `result-${resultId}`
+      : glyphMode === 'idle-glint'
+        ? `idle-${idleTick}`
+        : glyphMode;
+
+  const glyphDots: GlyphDotSpec[] =
+    glyphMode === null
+      ? []
+      : glyphMode === 'idle-glint'
+        ? buildIdleDots(vias, idlePattern)
+        : vias.map((via) => ({
+            via,
+            delayMs: delayForVia(via, glyphMode, resultPattern),
+            core: glyphMode === 'error' ? '#ff7347' : '#f7f1e8',
+            halo: glyphMode === 'error' ? '#e04819' : '#ffd7a3',
+          }));
 
   return (
     <div className="flex-bay" aria-hidden="true">
@@ -166,6 +380,26 @@ export function FlexBay() {
               <circle cx={v.cx} cy={v.cy} r="0.55" fill="#0b0c0e" />
             </g>
           ))}
+
+          {/* Reactive Glyph micro-LED matrix (opacity-only, behind smoked glass) */}
+          {glyphMode && (
+            <g
+              key={glyphKey}
+              className={`glyph-matrix glyph-matrix--${glyphMode}`}
+              data-glyph-mode={glyphMode}
+            >
+              {glyphDots.map(({ via, delayMs, core, halo }) => (
+                <g
+                  key={`led-${via.row}-${via.col}`}
+                  className="glyph-dot"
+                  style={{ animationDelay: `${delayMs}ms` }}
+                >
+                  <circle cx={via.cx} cy={via.cy} r="2.6" fill={halo} fillOpacity="0.32" />
+                  <circle cx={via.cx} cy={via.cy} r="1.05" fill={core} />
+                </g>
+              ))}
+            </g>
+          )}
 
           {/* Clean SMD components with metallic solder fillets in dedicated zone */}
           <g>

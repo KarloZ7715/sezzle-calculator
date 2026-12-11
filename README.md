@@ -2,6 +2,8 @@
 
 Full-stack calculator built with a Go REST microservice and a React + TypeScript frontend. All arithmetic runs on the backend; the frontend handles input, keyboard shortcuts, state transitions, history recall, and error display.
 
+![Sezzle Calculator](docs/preview.png)
+
 ## Prerequisites
 
 - **Local development:** Go 1.27+, Node.js 22+, `pnpm` 11+

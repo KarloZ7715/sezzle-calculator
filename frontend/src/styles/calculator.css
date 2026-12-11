@@ -227,6 +227,79 @@ body,
   height: 100%;
 }
 
+/* Reactive Glyph micro-LEDs over FlexBay via matrix (opacity-only) */
+.glyph-dot {
+  opacity: 0;
+}
+
+.glyph-matrix--evaluating .glyph-dot {
+  animation: glyph-scan 520ms ease-in-out infinite;
+}
+
+.glyph-matrix--result .glyph-dot {
+  animation: glyph-pulse 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.glyph-matrix--error .glyph-dot {
+  animation: glyph-error 460ms ease-in-out both;
+}
+
+.glyph-matrix--idle-glint .glyph-dot {
+  animation: glyph-idle 1150ms ease-in-out both;
+}
+
+@keyframes glyph-scan {
+  0%,
+  100% {
+    opacity: 0.08;
+  }
+  35% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes glyph-pulse {
+  0% {
+    opacity: 0;
+  }
+  22% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes glyph-error {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.95;
+  }
+  42% {
+    opacity: 0.1;
+  }
+  64% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes glyph-idle {
+  0% {
+    opacity: 0;
+  }
+  38% {
+    opacity: 0.42;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 /* 3D machined vertical toggle switch with bushing, shaft, chrome ball tip, and cast shadow */
 .tape-switch-wrap {
   display: inline-flex;
@@ -341,7 +414,7 @@ body,
     1.2px 1.2px 0 var(--groove-highlight);
   padding: 12px 15px 11px;
   margin-bottom: 16px;
-  min-height: 104px;
+  height: 108px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -361,13 +434,17 @@ body,
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 20px;
+  height: 22px;
+  flex-shrink: 0;
+  overflow: hidden;
 }
 
 .oled-slots {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow: hidden;
   gap: 5px;
 }
 
@@ -442,21 +519,21 @@ body,
   flex-direction: column;
   align-items: flex-end;
   justify-content: flex-end;
-  min-height: 54px;
-  padding-top: 6px;
+  height: 56px;
+  flex-shrink: 0;
+  overflow: hidden;
 }
 
 .oled-readout {
   font-family: var(--font-mono);
   font-size: 38px;
   font-weight: 500;
-  line-height: 1.08;
+  line-height: 1.15;
   letter-spacing: -0.02em;
   color: #f6f7f9;
   font-variant-numeric: tabular-nums;
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   transition-property: font-size, opacity;
   transition-duration: 180ms;
@@ -468,7 +545,55 @@ body,
 }
 
 .oled-readout--compact {
-  font-size: 21px;
+  font-size: 20px;
+}
+
+.oled-readout--micro {
+  font-size: 15px;
+}
+
+.oled-digits {
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  height: 1.15em;
+}
+
+.oled-digit-slot {
+  position: relative;
+  display: inline-block;
+  width: 1ch;
+  height: 1.15em;
+  overflow: hidden;
+  vertical-align: bottom;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 90%, transparent 100%);
+}
+
+.oled-digit-wheel {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.oled-digit-wheel::before {
+  content: '0\a 1\a 2\a 3\a 4\a 5\a 6\a 7\a 8\a 9';
+  white-space: pre;
+  display: block;
+  text-align: center;
+  line-height: 1.15em;
+  transform: translateY(calc(var(--digit, 0) * -10%));
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.oled-punct-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.15em;
+  line-height: 1.15em;
+  vertical-align: bottom;
 }
 
 .oled-readout--evaluating {
@@ -1002,5 +1127,14 @@ body,
   .key-cap.is-pressed,
   .tape-entry-btn:active {
     transform: none;
+  }
+
+  .glyph-dot {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+
+  .oled-digit-wheel::before {
+    transition: none;
   }
 }
