@@ -38,7 +38,8 @@ func sanitizeRequestID(raw string) string {
 		return ""
 	}
 	for _, ch := range trimmed {
-		if ch < 0x21 || ch > 0x7E {
+		isAlphaNum := (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9')
+		if !isAlphaNum && ch != '-' && ch != '_' && ch != '.' {
 			return ""
 		}
 	}

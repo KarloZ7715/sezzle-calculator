@@ -104,6 +104,7 @@ export function CalculatorUnit({ client }: CalculatorUnitProps) {
   return (
     <MotionConfig reducedMotion="user">
       <main className="studio-stage" data-finish={finish}>
+        <h1 className="sr-only">Sezzle Calculator</h1>
         <div className="finish-bar" role="group" aria-label="Chassis finish">
           {FINISH_OPTIONS.map((opt) => {
             const active = finish === opt.id;
