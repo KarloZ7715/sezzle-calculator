@@ -158,10 +158,14 @@ function delayForVia(via: Via, mode: 'evaluating' | 'result' | 'error', pattern:
  */
 export function FlexBay({ status = 'idle', resultId = 0 }: FlexBayProps) {
   const [sessionSeed] = useState(() => Math.floor(Math.random() * 1024));
-  const [idleTick, setIdleTick] = useState(0);
+  const [ambient, setAmbient] = useState<{
+    tick: number;
+    forStatus: CalculatorStatus;
+    forResultId: number;
+  }>({ tick: 0, forStatus: 'idle', forResultId: 0 });
 
   useEffect(() => {
-    if (status !== 'idle') return;
+    if (status === 'evaluating' || status === 'error') return;
     if (
       typeof window !== 'undefined' &&
       typeof window.matchMedia === 'function' &&
@@ -175,7 +179,11 @@ export function FlexBay({ status = 'idle', resultId = 0 }: FlexBayProps) {
       const delay = IDLE_MIN_MS + Math.floor(Math.random() * (IDLE_MAX_MS - IDLE_MIN_MS));
       timer = window.setTimeout(() => {
         if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
-          setIdleTick((n) => n + 1);
+          setAmbient((prev) => ({
+            tick: prev.tick + 1,
+            forStatus: status,
+            forResultId: resultId,
+          }));
         }
         scheduleNext();
       }, delay);
@@ -183,7 +191,7 @@ export function FlexBay({ status = 'idle', resultId = 0 }: FlexBayProps) {
 
     scheduleNext();
     return () => window.clearTimeout(timer);
-  }, [status]);
+  }, [status, resultId]);
 
   // Concentric 90deg bend around shared pivot (66, 54) so all 9 traces stay
   // strictly parallel and tangent-continuous (C1) with zero kinks.
@@ -223,25 +231,30 @@ export function FlexBay({ status = 'idle', resultId = 0 }: FlexBayProps) {
     }
   }
 
+  const ambientReady =
+    ambient.tick > 0 && ambient.forStatus === status && ambient.forResultId === resultId;
+
   const glyphMode: 'evaluating' | 'result' | 'error' | 'idle-glint' | null =
     status === 'evaluating'
       ? 'evaluating'
       : status === 'error'
         ? 'error'
-        : status === 'result' && resultId > 0
-          ? 'result'
-          : status === 'idle' && idleTick > 0
-            ? 'idle-glint'
+        : ambientReady
+          ? 'idle-glint'
+          : status === 'result' && resultId > 0
+            ? 'result'
             : null;
 
   const resultPattern = glyphMode === 'result' ? pickResultPattern(resultId, sessionSeed) : 0;
   const idlePattern =
-    glyphMode === 'idle-glint' ? pickFromBag(idleTick, sessionSeed + 97, IDLE_PATTERN_COUNT) : 0;
+    glyphMode === 'idle-glint'
+      ? pickFromBag(ambient.tick, sessionSeed + 97, IDLE_PATTERN_COUNT)
+      : 0;
   const glyphKey =
     glyphMode === 'result'
       ? `result-${resultId}`
       : glyphMode === 'idle-glint'
-        ? `idle-${idleTick}`
+        ? `idle-${ambient.tick}`
         : glyphMode;
 
   const glyphDots: GlyphDotSpec[] =
